@@ -1,96 +1,111 @@
 # know-your-code
 
-An agent-agnostic skill (`SKILL.md`) for understanding a codebase—or debriefing a big AI-generated diff—without passively skimming walls of text.
+An agent skill that walks you through a codebase or a git diff with short questions, so you understand what your AI agent built.
 
 ## Why
 
-AI coding agents can edit 30 files in two minutes. Reading raw diffs alphabetically doesn't build a mental model, and passively accepting explanations doesn't stick (a 2026 Anthropic RCT found developers who delegated passively to AI scored 17% lower on comprehension and debugging than those who stayed actively engaged).
+AI agents can change 30 files in two minutes, and skimming the diff doesn't build a mental model.
 
-`know-your-code` turns your coding agent into an interactive walkthrough partner: it maps the code first, walks you through it in small pieces with two-way Q&A, finishes with one short active drill, and tracks what you've already reviewed so you can debrief only new commits next time.
+In a 2026 [Anthropic study](https://www.anthropic.com/research/AI-assistance-coding-skills), developers who learned a new library with AI help averaged 50% on a follow-up quiz, against 67% for those who coded by hand. Participants who used AI to check their own understanding did better than those who relied on it to write the code.
 
-## What It Does
+## How It Works
 
-1. **Orient** — Scans the repo (or `git diff` since your last reviewed commit) and creates a short, verified 6–10 stop walkthrough in execution order (via `code-tour` if installed, or a file/line stop list in chat).
-2. **Walkthrough & Q&A** — Goes through 2–4 logical legs, one question at a time:
-   - On unfamiliar code: explains briefly first, then asks one check question.
-   - On diffs or familiar areas: asks you to predict what happens before explaining.
-   - Flags dead code, bloat, or risky assumptions the AI made.
-3. **One Short Drill (2–5 min, skippable)** — Pick one: trace a realistic failure mode, recall the flow from memory, or write one small 5–15 line edit by hand.
-4. **Save Progress (+ Optional Anki)** — Updates `.learning/progress.md` with your mastery map and `last_reviewed_sha`. If you opt in, exports 1–3 repo-independent engineering concepts to `.learning/anki-cards.tsv`.
+1. **Orient:** the agent reads the code and gives you a short briefing, with 6–10 stops in execution order.
+2. **Walk through:** you go through the stops in 2–4 parts, one question at a time. If the code is new to you, the agent explains first. If you know it, you predict first.
+3. **Drill:** you trace a failure, recall the flow from memory, or write a small edit by hand. You can skip this.
+4. **Wrap up:** you get a recap of what you covered, what you didn't, and the problems found. You can also ask for 1–3 Anki cards.
 
-## Example Session
+A session takes 10–15 minutes and covers one module or one part of a diff.
+
+## Example
 
 ```text
-You:  Walk me through what the AI just changed since main.
+You:   Walk me through what the AI changed since main. I know this code.
 
-Agent: Briefing (14 files changed, grouped into 3 legs):
-       - Purpose: Moves webhook retries from in-memory setTimeout to a DB queue.
+Agent: Briefing (14 files changed, 3 legs)
+       - What it does: moves webhook retries from setTimeout to a DB queue.
        - Flow: routes/webhooks.ts:28 → jobs/queue.ts:61 → workers/retry.ts:19
-       - Audit: workers/retry.ts:84 catches all errors and swallows them silently.
-       - Tour saved: .tours/webhook-retry-debrief.tour (7 stops)
+       - Problems: workers/retry.ts:84 catches all errors and hides them.
+       - Tour: .tours/webhook-retry-debrief.tour (7 stops)
 
-       Leg 1 — Stops 1–2 (routes/webhooks.ts:28, jobs/queue.ts:61):
-       Before I explain: if the same webhook arrives twice within 200ms,
-       what happens at jobs/queue.ts:68?
+       Leg 1, stops 1–2 (routes/webhooks.ts:28, jobs/queue.ts:61)
+       If the same webhook arrives twice within 200 ms, what happens
+       at jobs/queue.ts:68?
 
-You:  Looks like it inserts two rows unless there's a unique constraint.
+You:   It inserts two rows, unless there's a unique constraint.
 
-Agent: Exactly—and right now there isn't one in the migration. Want to note
-       that as tech debt, ask anything about Leg 1, or move to Leg 2?
+Agent: Right, and the migration doesn't add one. Any questions about
+       leg 1, or shall we move to leg 2?
 ```
-
-## What You Need
-
-| Requirement | Status | Purpose |
-| :--- | :--- | :--- |
-| Any coding agent supporting `SKILL.md` (Claude Code, Cursor, Codex, Copilot, etc.) | **Required** | Runs the skill |
-| [`code-tour`](https://github.com/github/awesome-copilot/tree/main/skills/code-tour) + [VS Code CodeTour extension](https://marketplace.visualstudio.com/items?itemName=vsls-contrib.codetour) | Optional (recommended) | Clickable inline `.tours/*.tour` walkthroughs in your editor |
-| [`socratic-tutor`](https://github.com/janestreet/agent_skills) | Optional (recommended) | Jane Street's Socratic questioning loop |
-| [Anki](https://apps.ankiweb.net/) | Optional | Import `.learning/anki-cards.tsv` if you opt in to cards |
-
-Everything works standalone if you don't install the optional companions—built-in fallbacks handle both the stop list and the questioning loop.
 
 ## Install
 
-Copy this folder into your agent's skills directory:
+With [Node.js](https://nodejs.org/) installed, run this and pick your agents:
 
 ```bash
-# Claude Code (global)
-cp -r know-your-code ~/.claude/skills/know-your-code
-
-# Cursor (global)
-cp -r know-your-code ~/.cursor/skills/know-your-code
-
-# Codex CLI (global)
-cp -r know-your-code ~/.codex/skills/know-your-code
-
-# GitHub Copilot / repo-local
-cp -r know-your-code /path/to/your-repo/.github/skills/know-your-code
+npx skills add samimenouar/know-your-code -g
 ```
 
-Optional companions:
+Leave out `-g` to install it in the current repo only. To update it later:
 
 ```bash
-# code-tour (via GitHub CLI)
-gh skills install github/awesome-copilot code-tour
+npx skills update know-your-code -g
+```
 
-# socratic-tutor (clone and copy into the same skills folder)
-git clone https://github.com/janestreet/agent_skills.git
-cp -r agent_skills/socratic-tutor ~/.claude/skills/socratic-tutor
+Without Node.js, clone it into your agent's skills folder. For Claude Code:
+
+```bash
+git clone https://github.com/samimenouar/know-your-code.git ~/.claude/skills/know-your-code
+```
+
+For other agents, clone it into their skills folder instead:
+
+- **Codex:** `~/.agents/skills/know-your-code`
+- **Cursor:** `~/.cursor/skills/know-your-code`
+- **GitHub Copilot (per repo):** `.github/skills/know-your-code`
+
+### Optional companions
+
+The skill works without these.
+
+| Companion | What it adds |
+| :--- | :--- |
+| [`code-tour`](https://github.com/github/awesome-copilot/tree/main/skills/code-tour) | Clickable `.tours/*.tour` walkthroughs in VS Code, with the [CodeTour extension](https://marketplace.visualstudio.com/items?itemName=vsls-contrib.codetour) |
+| [`socratic-tutor`](https://github.com/janestreet/agent_skills) | Jane Street's Socratic questioning |
+| [Anki](https://apps.ankiweb.net/) | Spaced repetition for the cards you ask for |
+
+```bash
+npx skills add github/awesome-copilot --skill code-tour -g
+```
+
+```bash
+npx skills add janestreet/agent_skills --skill socratic-tutor -g
 ```
 
 ## Usage
 
-Just ask naturally inside any repo:
-- **Cold start:** *"Teach me this codebase"*
-- **After heavy AI edits:** *"Walk me through what changed since main"*
-- **Single feature:** *"Teach me how authentication works here"*
-- **Resume:** *"Continue where we left off"*
+Ask in any repo:
 
-**Escape hatches (type anytime):** `explain` · `strict` · `skip` · `deeper` · `zoom out` · `diagram` · `wrap up`
+- **Whole repo:** *"Teach me this codebase"*
+- **Diff or PR:** *"Walk me through what changed since main"*
+- **Feature:** *"Teach me how authentication works here"*
 
-> **Tip:** Add `.learning/` to your global or repo `.gitignore` if you don't want personal progress notes committed to git.
+Say whether you already know the code, or the agent will ask.
+
+Type any of these during a session:
+
+| Command | Effect |
+| :--- | :--- |
+| `explain` | Stop the questions and explain directly |
+| `strict` | Always ask you to predict first |
+| `skip` | Skip the current question or drill |
+| `deeper` | Go through the exact lines |
+| `zoom out` | Return to the big picture |
+| `diagram` | Draw the current flow |
+| `wrap up` | Finish with a recap |
+
+Anki cards are saved in `.learning/anki-cards.tsv` in the repo you are studying. Add `.learning/` to `.gitignore` if you don't want to commit them.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)
