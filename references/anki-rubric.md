@@ -1,23 +1,41 @@
-# Anki Card Rubric (Opt-In)
+# Anki Card Rubric
 
-Generate Anki cards **only** when the user explicitly opts in at the end of a session. Cap at **1–3 cards** per session.
+Write 1–3 cards per session, and only when the user has said yes to cards.
 
-## Output Format (`.learning/anki-cards.tsv`)
-- Plain tab-separated values (`TSV`), UTF-8, **no header row** (import in Anki via File → Import → Tab-separated).
-- Columns: `Front<TAB>Back<TAB>Tags`
-- Replace literal tabs or newlines inside a field with spaces or `<br>`.
-- Tags: space-separated lowercase words (e.g., `debugging async databases`).
+## Output Format
 
-## What to Include (Portable Engineering Knowledge)
-- **Failure modes & debugging:** *"Why can fire-and-forget async work inside an HTTP handler drop errors silently, and how do you prevent it?"*
-- **Trade-offs:** *"When should webhook idempotency be enforced in the database vs. an in-memory cache?"*
-- **Patterns & invariants:** *"Why does separating domain types from API DTOs reduce blast radius during schema changes?"*
+Append the cards to `.learning/anki-cards.tsv` (UTF-8). If the file does not exist, create it with these three lines, which tell Anki how to import it:
 
-## What to Exclude (Fragile Repo Trivia)
-- File paths, line numbers, or variable names (*"Which file defines `verifyToken`?"*).
-- Syntax trivia or implementation details likely to change next week.
-- Broad essay prompts (*"Explain how auth works."*).
+```text
+#separator:tab
+#html:true
+#tags column:3
+```
 
-## Quick Filter
-1. Would this card still be useful **2 years from now on a different codebase**? If no, cut or generalize it.
-2. Can you recall the answer in **under 15 seconds** (2–4 concise lines)? If no, tighten or split it.
+When you create the file, tell the user they can add `.learning/` to `.gitignore` to keep their cards out of the repo.
+
+Write one card per line, with three fields separated by real tab characters: front, back, tags.
+
+- Escape `&`, `<`, and `>` as `&amp;`, `&lt;`, and `&gt;`. Otherwise code like `Promise<User>` loses text on the card.
+- Use `<br>` for a line break inside a field, and a space in place of a tab.
+- Do not start a field with `#` or `"`. Anki drops lines that start with `#` and strips quotes that open a field.
+- Write tags as lowercase words separated by spaces, such as `debugging async databases`.
+
+## What to Include
+
+Engineering knowledge that applies in any codebase:
+
+- **Failure modes:** *"Why can fire-and-forget async work in an HTTP handler hide errors, and how do you prevent it?"*
+- **Trade-offs:** *"When should webhook idempotency be enforced in the database instead of an in-memory cache?"*
+- **Patterns:** *"Why does separating domain types from API DTOs limit the impact of schema changes?"*
+
+## What to Exclude
+
+- File paths, line numbers, and names from this repo (*"Which file defines `verifyToken`?"*).
+- Syntax trivia and details likely to change soon.
+- Broad prompts (*"Explain how auth works."*).
+
+## Check Each Card
+
+1. Would it still be useful in two years, on a different codebase? If not, generalize it or drop it.
+2. Can the answer be recalled in 15 seconds (2–4 short lines)? If not, shorten or split it.
