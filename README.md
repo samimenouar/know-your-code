@@ -58,7 +58,11 @@ Without Node.js, clone it into your agent's skills folder. For Claude Code:
 git clone https://github.com/samimenouar/know-your-code.git ~/.claude/skills/know-your-code
 ```
 
-For Codex, Cursor, or GitHub Copilot, clone it into `~/.agents/skills/know-your-code` instead.
+For other agents, clone it into their skills folder instead:
+
+- **Codex:** `~/.agents/skills/know-your-code`
+- **Cursor:** `~/.cursor/skills/know-your-code`
+- **GitHub Copilot (per repo):** `.github/skills/know-your-code`
 
 ### Optional companions
 
